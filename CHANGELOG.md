@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.13] - 2026-12-13
+
+### Changed
+- Goals embedded in notes are much more compact: smaller title, percentage (17px instead of 26px), bar and figures, and less padding, so they sit among other small cards. The Goals page is unchanged.
+
 ## [0.0.12] - 2026-12-13
 
 ### Added

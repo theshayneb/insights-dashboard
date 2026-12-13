@@ -1139,6 +1139,49 @@
   vertical-align: -1px;
 }
 
+/* Goals embedded in a note: compact, to sit among other small cards */
+.ins-embed.ins-goal-card {
+  padding: 12px 16px;
+  border-radius: 10px;
+}
+
+.ins-embed.ins-goal-card .ins-card-title {
+  font-size: 14px;
+  margin-bottom: 4px;
+}
+
+.ins-embed .ins-goal-pct {
+  font-size: 17px;
+  margin: 0 0 6px;
+}
+
+.ins-embed .ins-goal-through {
+  font-size: 12px;
+}
+
+.ins-embed .ins-goal-bar {
+  height: 7px;
+  border-radius: 4px;
+}
+
+.ins-embed .ins-goal-fill {
+  border-radius: 4px;
+}
+
+.ins-embed .ins-goal-mark {
+  top: -3px;
+  bottom: -3px;
+}
+
+.ins-embed .ins-goal-nums,
+.ins-embed .ins-goal-legend {
+  font-size: 11.5px;
+}
+
+.ins-embed .ins-goal-cols {
+  height: 50px;
+}
+
 /* Goals page */
 .ins-goals {
   padding: 16px 20px 20px;
