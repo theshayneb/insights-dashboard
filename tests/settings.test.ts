@@ -41,4 +41,10 @@ describe('migrateSettings', () => {
     expect('tracked' in d).toBe(false)
     expect(d.activeTab).toBe(d.tabs[0].id)
   })
+
+  it('keeps saved goals and starts with none', () => {
+    expect(migrateSettings(null).goals).toEqual([])
+    const s = migrateSettings({ goals: [{ id: 'g', name: 'Steps 2027', aggregate: 'total', property: 'Steps', target: 3650000 }] })
+    expect(s.goals[0]).toMatchObject({ id: 'g', name: 'Steps 2027', aggregate: 'total', period: 'whole', where: [] })
+  })
 })

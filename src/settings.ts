@@ -1,6 +1,7 @@
 import { App, Modal, Notice, PluginSettingTab, Setting, getAllTags } from 'obsidian'
 import type InsightsDashboardPlugin from './main'
 import { type Column, type Filter, type Source, sourceLabel } from './journal'
+import { type Goal, readGoal } from './goals'
 
 export type Range = '3m' | '6m' | '12m' | 'all'
 export type ValueMode = 'percent' | 'count'
@@ -52,6 +53,7 @@ export interface InsightsSettings {
   dashboards: Dashboard[]
   activeDashboard: string      // id
   pennyWalletFolder: string    // PennyWallet's month files; '' = PennyWallet Mod's own setting
+  goals: Goal[]
 }
 
 const JOURNAL_TAB: Tab = {
@@ -84,6 +86,7 @@ export const DEFAULT_SETTINGS: InsightsSettings = {
   dashboards: [JOURNAL_DASHBOARD],
   activeDashboard: 'journal',
   pennyWalletFolder: '',
+  goals: [],
 }
 
 /** A new dashboard, with one tab that tracks its most used property and compares with what's picked automatically. */
@@ -128,6 +131,7 @@ export function migrateSettings(data: Record<string, unknown> | null): InsightsS
     dashboards: Array.isArray(d['dashboards']) ? (d['dashboards'] as Record<string, unknown>[]).map(readDashboard) : [],
     activeDashboard: typeof d['activeDashboard'] === 'string' ? d['activeDashboard'] : '',
     pennyWalletFolder: typeof d['pennyWalletFolder'] === 'string' ? d['pennyWalletFolder'] : '',
+    goals: Array.isArray(d['goals']) ? (d['goals'] as Record<string, unknown>[]).map(readGoal) : [],
   }
   if (!Array.isArray(d['dashboards'])) {
     // 0.0.1–0.0.4: one journal dashboard in the top level

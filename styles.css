@@ -951,6 +951,292 @@
   font-size: 13px;
 }
 
+/* ── Goals ── */
+.ins-goal-pct {
+  font-size: 26px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-normal);
+  margin: 2px 0 8px;
+}
+
+.ins-goal-pct.is-compact {
+  font-size: 16px;
+  margin: 0;
+  text-align: right;
+  white-space: nowrap;
+}
+
+.ins-goal-through {
+  font-size: 14px;
+  font-style: italic;
+  font-weight: normal;
+  color: var(--text-muted);
+}
+
+.ins-goal-pct.is-compact .ins-goal-through {
+  font-size: 11.5px;
+}
+
+.ins-goal-bar {
+  position: relative;
+  height: 12px;
+  border-radius: 6px;
+  background: var(--background-modifier-border);
+}
+
+.ins-goal-fill {
+  height: 100%;
+  border-radius: 6px;
+}
+
+/* How far through the goal's dates today is */
+.ins-goal-mark {
+  position: absolute;
+  top: -4px;
+  bottom: -4px;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--text-normal);
+  opacity: 0.55;
+}
+
+.ins-goal-nums {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-top: 8px;
+  font-size: 12.5px;
+  color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.ins-goal-nums b {
+  color: var(--text-normal);
+  font-weight: 600;
+}
+
+/* Whole-range chart (SVG) */
+.ins-goal-chart {
+  display: block;
+  width: 100%;
+  max-width: 640px;  /* the chart's text grows with it: keep it readable on wide panes */
+  height: auto;
+  margin-top: 6px;
+}
+
+.ins-goal-target {
+  stroke: var(--background-modifier-border-hover);
+  stroke-dasharray: 3 3;
+}
+
+.ins-goal-pace {
+  stroke: var(--text-faint);
+  stroke-dasharray: 5 4;
+  stroke-width: 1.2;
+}
+
+.ins-goal-line {
+  fill: none;
+  stroke: var(--interactive-accent);
+  stroke-width: 2.2;
+}
+
+.ins-goal-area {
+  fill: var(--interactive-accent);
+  opacity: 0.15;
+}
+
+.ins-goal-today {
+  stroke: var(--text-normal);
+  opacity: 0.3;
+}
+
+.ins-goal-dot {
+  fill: var(--interactive-accent);
+}
+
+.ins-goal-tick {
+  fill: var(--text-faint);
+  font-size: 10px;
+  text-anchor: middle;
+}
+
+.ins-goal-label {
+  fill: var(--text-normal);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+/* Weekly / monthly columns */
+.ins-goal-cols {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  gap: 3px;
+  height: 70px;
+  margin-top: 12px;
+}
+
+.ins-goal-col {
+  flex: 1;
+  min-width: 0;
+  border-radius: 2px 2px 0 0;
+}
+
+.ins-goal-col.is-met,
+.ins-goal-key.is-met {
+  background: #2EAD6B;
+}
+
+.ins-goal-col.is-missed,
+.ins-goal-key.is-missed {
+  background: #F0901E;
+}
+
+.ins-goal-col.is-future {
+  background: var(--background-modifier-border);
+}
+
+.ins-goal-col.is-current {
+  outline: 2px solid var(--text-normal);
+  outline-offset: 1px;
+}
+
+.ins-goal-cols-target {
+  position: absolute;
+  left: 0;
+  right: 0;
+  border-top: 1.5px dashed var(--text-faint);
+  pointer-events: none;
+}
+
+.ins-goal-axis {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 4px;
+  font-size: 10px;
+  color: var(--text-faint);
+}
+
+.ins-goal-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin-top: 8px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.ins-goal-key {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 2px;
+  vertical-align: -1px;
+}
+
+/* Goals page */
+.ins-goals {
+  padding: 16px 20px 20px;
+}
+
+.ins-goals-title {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.ins-goal-row {
+  border-bottom: 0.5px solid var(--background-modifier-border);
+}
+
+.ins-goal-row:last-child {
+  border-bottom: none;
+}
+
+.ins-goal-row-head {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) minmax(120px, 2fr) auto auto;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 4px;
+  cursor: pointer;
+}
+
+.ins-goal-row-head:hover {
+  background: var(--background-modifier-hover);
+}
+
+.ins-goal-name {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  font-size: 14px;
+  color: var(--text-normal);
+  min-width: 0;
+}
+
+.ins-goal-chevron svg {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+}
+
+.ins-goal-problem {
+  font-size: 12px;
+  color: var(--text-error);
+}
+
+.ins-goal-actions {
+  opacity: 0;
+  transition: opacity 0.1s;
+}
+
+.ins-goal-row-head:hover .ins-goal-actions,
+.ins-goal-actions:focus-within {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .ins-goal-actions {
+    opacity: 1;
+  }
+}
+
+.ins-goal-detail {
+  padding: 0 4px 14px 24px;
+}
+
+/* Goal editor: "Property includes Value" */
+.ins-goal-where .setting-item-control {
+  flex-wrap: wrap;
+}
+
+.ins-goal-includes {
+  font-size: 12px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 768px) {
+  .ins-goals {
+    padding: 12px;
+  }
+
+  .ins-goal-row-head {
+    grid-template-columns: 1fr auto;
+  }
+
+  .ins-goal-row-bar {
+    grid-column: 1 / -1;
+    order: 3;
+  }
+}
+
 /* Dragging cards (customize mode) */
 .ins-drag-handle {
   display: inline-flex;

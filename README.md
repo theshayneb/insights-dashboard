@@ -31,6 +31,29 @@ Each dashboard has **tabs**, one per question (e.g. "Mood", "Teas"): **+** adds 
 - A property that links to notes, like `SOTD: "[[Blue Song]]"`, brings in the linked notes' properties: **SOTD → Artist**.
 - Notes linked anywhere in a note (properties or text) are grouped by their tags: **Linked #tea**, **Linked #wardrobe_item**.
 
+## Goals
+
+The **Goals** button on the dashboard opens your goals. **New goal** asks for:
+
+- **Notes**: `#journal_entry`, a folder ending in `/`, or `all`.
+- **Add up**: the **total** of a number property (Steps), its **average** (Sleep), or a **count** of notes.
+- **Only notes where** (optional): a property includes a value, e.g. Activities includes exercise.
+- **Target**: for the whole time, **per week** (Sunday to Saturday) or **per month**.
+- **Dates**: by each note's date; partial weeks or months at either end are skipped.
+
+Examples: *Steps 2027* (total of Steps, target 3,650,000, 1 Jan–31 Dec 2027) reads "68.2% (55% through year)". *Movement 3× per week* (count of notes where Activities includes exercise, target 3 per week) reads "14 of 28 weeks (50% of weeks so far · this week 2 of 3)".
+
+**Copy as embed** on a goal asks how it should look (bar, bar with numbers, or chart) and copies a block for any note:
+
+````
+```insights-goal
+goal: Steps 2027
+show: chart
+```
+````
+
+`show` is `bar`, `numbers` or `chart`; goals are found by name.
+
 ## Cards in notes
 
 Every dashboard card has a **Copy as embed** button (top right, on hover). Paste the result into any note to show that card there, kept up to date:

@@ -1,5 +1,21 @@
 # Changelog
 
+## [0.0.12] - 2026-12-13
+
+### Added
+- Goals: the **Goals** button on the dashboard opens a page of goals, each following a number in your notes between two dates. A goal reads notes with a tag, in a folder, or all notes, and adds up a **total** (e.g. Steps), an **average** (e.g. Sleep) or a **count** of notes, optionally only notes where a property includes a value (e.g. Activities includes exercise). Its target is for the whole time, or **per week** (Sunday to Saturday) or **per month**; partial weeks or months at either end are skipped.
+  - Whole-time goals read "68.2% *(55% through year)*", with a bar marking how far through the dates you are, the figures, the pace needed to finish, and a chart of the running total against the target. Green when ahead of the calendar (averages: at the target), orange when a little behind, red when further behind.
+  - Weekly and monthly goals read "14 of 28 weeks *(50% of weeks so far · this week 2 of 3)*", with one column per week or month (green when the target was met) and what's still needed this week.
+  - Click a goal to see its figures and chart; edit, copy as embed or remove it from its row.
+- Goals in notes: **Copy as embed** asks for bar, bar with numbers, or chart, and copies an `insights-goal` block:
+  ````
+  ```insights-goal
+  goal: Steps 2027
+  show: chart
+  ```
+  ````
+  It redraws when your notes or the goal change.
+
 ## [0.0.11] - 2026-10-11
 
 ### Added

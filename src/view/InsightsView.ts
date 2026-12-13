@@ -6,6 +6,9 @@ import { type Dashboard, type Tab, NewDashboardModal, TextPromptModal, newDashbo
 import { OTHER_COLOR } from './charts'
 import { entriesText } from './journalCharts'
 import { writeEmbed } from '../embed'
+import { newGoal, writeGoalEmbed } from '../goals'
+import { computeGoal, renderBar, renderGoalDetail, renderHeadline } from './GoalCard'
+import { GoalModal, GoalStyleModal } from './GoalModal'
 import { CardDrawer, Dim, Model, RANGES, buildModel, dateText, dimName, rangeMonths, rangeStart, sentence } from './cards'
 import {
   Filter, Tally, dimensionKind, groupDimensions, sourceLabel, Column, applyFilters, countValues, entriesSince, layoutAfterDrop, layoutColumns, moveCard, orderValues, streaks, valuesOf, weekdayName,
@@ -31,6 +34,8 @@ export class InsightsView extends ItemView {
   private charts: Chart[] = []
   private sortables: Sortable[] = []
   private insCustomizing = false
+  private insGoals = false                      // showing the Goals page instead of a dashboard
+  private readonly insOpenGoals = new Set<string>()  // goals opened on the Goals page
   private insShownDashboard = ''  // to start at the top when another dashboard is picked
   private readonly insScheduleRender = debounce(() => this.render(), 1000, true)
 
@@ -133,7 +138,13 @@ export class InsightsView extends ItemView {
     this.clearCharts()
     contentEl.empty()
     contentEl.addClass('ins-dashboard')
-    contentEl.toggleClass('is-customizing', this.insCustomizing)
+    contentEl.toggleClass('is-customizing', this.insCustomizing && !this.insGoals)
+
+    if (this.insGoals) {
+      this.renderGoalsPage(contentEl)
+      contentEl.scrollTop = scrollTop
+      return
+    }
 
     const m = this.buildModel()
     this.renderHeader(contentEl, m)
@@ -215,6 +226,10 @@ export class InsightsView extends ItemView {
       if (!active) btn.addEventListener('click', () => this.update(() => { this.dash.range = range.id }))
     }
     const end = root.createDiv('ins-header-end')
+    const goals = end.createEl('button', { cls: 'ins-customize-btn', attr: { 'aria-label': 'Your goals and how far along they are' } })
+    setIcon(goals.createSpan(), 'target')
+    goals.createSpan({ text: 'Goals' })
+    goals.addEventListener('click', () => { this.insGoals = true; this.insCustomizing = false; this.render() })
     const customize = end.createEl('button', {
       cls: 'ins-customize-btn' + (this.insCustomizing ? ' is-active' : ''),
       attr: { 'aria-label': 'Choose which cards to show and their order' },
@@ -222,6 +237,82 @@ export class InsightsView extends ItemView {
     setIcon(customize.createSpan(), this.insCustomizing ? 'check' : 'layout-dashboard')
     customize.createSpan({ text: this.insCustomizing ? 'Done' : 'Customize' })
     customize.addEventListener('click', () => { this.insCustomizing = !this.insCustomizing; this.render() })
+  }
+
+  // ─── Goals page ─────────────────────────────────────────────────────────────
+
+  /** Every goal with its bar; click one to see its figures and chart. */
+  private renderGoalsPage(parent: HTMLElement) {
+    const root = parent.createDiv('ins-header')
+    const start = root.createDiv('ins-header-count')
+    start.createSpan({ text: 'Goals', cls: 'ins-goals-title' })
+    const add = start.createEl('button', { cls: 'ins-link-btn' })
+    setIcon(add.createSpan(), 'plus')
+    add.createSpan({ text: 'New goal' })
+    add.addEventListener('click', () => {
+      new GoalModal(this.app, this.settings, newGoal(this.dash.source), (goal) => this.update(() => {
+        this.settings.goals = [...this.settings.goals, goal]
+        this.insOpenGoals.add(goal.id)
+      })).open()
+    })
+    root.createDiv()
+    const back = root.createDiv('ins-header-end').createEl('button', { cls: 'ins-customize-btn' })
+    setIcon(back.createSpan(), 'layout-dashboard')
+    back.createSpan({ text: 'Dashboards' })
+    back.addEventListener('click', () => { this.insGoals = false; this.render() })
+
+    const card = parent.createDiv('ins-goals').createDiv('ins-card ins-goals-page')
+    if (this.settings.goals.length === 0) {
+      card.createEl('p', {
+        text: 'No goals yet. A goal follows a number in your notes over time, such as steps this year or exercise 3 times a week.',
+        cls: 'ins-no-data',
+      })
+      return
+    }
+    for (const goal of this.settings.goals) {
+      const open = this.insOpenGoals.has(goal.id)
+      const row = card.createDiv('ins-goal-row' + (open ? ' is-open' : ''))
+      const head = row.createDiv('ins-goal-row-head')
+      head.setAttribute('role', 'button')
+      head.tabIndex = 0
+      const name = head.createDiv('ins-goal-name')
+      setIcon(name.createSpan('ins-goal-chevron'), open ? 'chevron-down' : 'chevron-right')
+      name.createSpan({ text: goal.name })
+      const result = computeGoal(this.app, this.settings, goal)
+      if ('problems' in result) {
+        head.createDiv({ text: result.problems.join(' · '), cls: 'ins-goal-problem' })
+        head.createDiv()
+      } else {
+        renderBar(head.createDiv('ins-goal-row-bar'), goal, result.progress)
+        renderHeadline(head, goal, result.progress, true)
+      }
+      const actions = head.createDiv('ins-card-controls ins-goal-actions')
+      this.iconButton(actions, 'pencil', 'Edit goal', false, () => {
+        new GoalModal(this.app, this.settings, goal, (edited) => this.update(() => {
+          this.settings.goals = this.settings.goals.map(g => g.id === edited.id ? edited : g)
+        })).open()
+      })
+      this.iconButton(actions, 'code-2', 'Copy as embed, to show this goal in a note', false, () => {
+        new GoalStyleModal(this.app, (show) => {
+          void navigator.clipboard.writeText('```insights-goal\n' + writeGoalEmbed(goal, show) + '\n```\n')
+            .then(() => new Notice('Copied. Paste it into any note to show this goal there.'))
+        }).open()
+      })
+      this.iconButton(actions, 'trash', 'Remove goal', false, () => {
+        new TextPromptModal(this.app, `Remove "${goal.name}"? Type its name to confirm.`, '', (value) => {
+          if (value.trim().toLowerCase() !== goal.name.trim().toLowerCase()) { new Notice('Not removed: the name didn\u2019t match.'); return }
+          this.update(() => { this.settings.goals = this.settings.goals.filter(g => g.id !== goal.id) })
+        }).open()
+      })
+      const toggle = () => {
+        if (open) this.insOpenGoals.delete(goal.id)
+        else this.insOpenGoals.add(goal.id)
+        this.render()
+      }
+      head.addEventListener('click', toggle)
+      head.addEventListener('keydown', (e) => { if (e.key === 'Enter') toggle() })
+      if (open && !('problems' in result)) renderGoalDetail(row.createDiv('ins-goal-detail'), goal, result.progress)
+    }
   }
 
   /** The dashboard's questions, as tabs; the active one has a menu to rename, duplicate or remove it. */
