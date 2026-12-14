@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  JournalEntry, LinkedNote, colorKey, groupDimensions, limitValues, applyFilters, colorValues, dimensionKind, matchesSource, sourceLabel, breakdownByDimension, breakdownByGroup, buildEntry, countValues,
+  JournalEntry, LinkedNote, colorKey, flagId, parseFlag, groupDimensions, limitValues, applyFilters, colorValues, dimensionKind, matchesSource, sourceLabel, breakdownByDimension, breakdownByGroup, buildEntry, countValues,
   discoverProperties, entriesSince, entryDate, findLinks, getProperty, layoutAfterDrop, layoutColumns, moveCard, normalizeValues,
   orderCards, orderValues, overallBreakdown, seasonOf, streaks, valuesOf,
 } from '../src/journal'
@@ -295,5 +295,37 @@ describe('filters with several values', () => {
     expect(applyFilters(notes, anyOf).map(e => e.path)).toEqual(['2026-01-05.md', '2026-01-06.md'])
     // One value, as before
     expect(applyFilters(notes, [{ dim: 'activities', value: '☮️ yoga', label: '☮️ yoga' }])).toHaveLength(1)
+  })
+})
+
+describe('yes / no dimensions (does the note have a value?)', () => {
+  const notes = [
+    entry('2026-01-05', { Activities: ['🥵 headache', 'work'], Weather: 'grey' }),   // Monday
+    entry('2026-01-06', { Activities: ['work'], Weather: 'sunny' }),
+    entry('2026-01-12', { Activities: ['🥵 headache'], Weather: 'grey' }),          // Monday
+    entry('2026-01-13', { Weather: 'sunny' }),                                       // no Activities: no headache
+  ]
+  const id = flagId('activities', '🥵 headache')
+
+  it('reads and writes ids', () => {
+    expect(id).toBe('?activities=🥵 headache')
+    expect(parseFlag(id)).toEqual({ dim: 'activities', value: '🥵 headache' })
+    expect(parseFlag('mood')).toBeNull()
+    expect(dimensionKind(id)).toBe('property')
+  })
+
+  it('says yes or no for every note, yes first', () => {
+    expect(notes.map(e => valuesOf(e, id)[0].key)).toEqual(['yes', 'no', 'yes', 'no'])
+    expect(valuesOf(notes[1], id)[0].label).toBe('no 🥵 headache')
+    expect(orderValues(countValues(notes, e => valuesOf(e, id)), id)).toEqual(['yes', 'no'])
+  })
+
+  it('gives the share of notes with it per group', () => {
+    const byWeather = breakdownByDimension(notes, 'weather', id)
+    expect(byWeather.find(g => g.key === 'grey')!.mix.get('yes')).toBe(2)
+    expect(byWeather.find(g => g.key === 'sunny')!.mix.get('yes')).toBeUndefined()
+    const byWeekday = breakdownByDimension(notes, '@weekday', id)
+    expect(byWeekday[0]).toMatchObject({ label: 'Mon', entries: 2 })
+    expect(byWeekday[0].mix.get('yes')).toBe(2)
   })
 })

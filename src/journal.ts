@@ -130,7 +130,27 @@ export function weekdayName(date: Date): string {
 export function valuesOf(entry: JournalEntry, dim: string): JournalValue[] {
   const builtin = builtinDimension(dim)
   if (builtin) return [builtin.valueOf(entry.date)]
+  const flag = parseFlag(dim)
+  if (flag) {
+    const has = valuesOf(entry, flag.dim).some(v => v.key === flag.value)
+    return [has ? { key: 'yes', label: flag.value } : { key: 'no', label: `no ${flag.value}` }]
+  }
   return entry.props[dim] ?? []
+}
+
+// ─── Yes / no dimensions ──────────────────────────────────────────────────────
+// "Does the note have this value?" e.g. Activities includes headache: id
+// "?activities=headache", values "yes" (headache) and "no" (no headache). Tracking
+// one shows, for every group (weekday, weather, …), the share of notes that have it.
+
+export function flagId(dim: string, value: string): string {
+  return `?${dim}=${value}`
+}
+
+export function parseFlag(id: string): { dim: string; value: string } | null {
+  if (!id.startsWith('?')) return null
+  const eq = id.indexOf('=')
+  return eq > 1 ? { dim: id.slice(1, eq), value: id.slice(eq + 1) } : null
 }
 
 // ─── Reading frontmatter ──────────────────────────────────────────────────────
@@ -299,6 +319,7 @@ export function buildEntry(
 /** What kind of dimension an id is: a note's own property, something from linked notes, or a date. */
 export function dimensionKind(id: string): 'property' | 'linked' | 'date' {
   if (builtinDimension(id)) return 'date'
+  if (parseFlag(id)) return 'property'
   if (id.startsWith('@linked:') || id.includes('>') || id.includes('#')) return 'linked'
   return 'property'
 }
@@ -380,6 +401,7 @@ export function orderValues(tally: Tally[], dim?: string): string[] {
     const present = new Set(tally.map(v => v.key))
     return builtin.order.filter(k => present.has(k))
   }
+  if (dim && parseFlag(dim)) return ['yes', 'no'].filter(k => tally.some(v => v.key === k))
   const numeric = tally.length > 0 && tally.every(v => v.key.trim() !== '' && Number.isFinite(Number(v.key)))
   if (numeric) return [...tally].sort((a, b) => Number(a.key) - Number(b.key)).map(v => v.key)
   return tally.map(v => v.key)
