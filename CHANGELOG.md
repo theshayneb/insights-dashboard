@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.15] - 2026-12-14
+
+### Changed
+- Goals embedded in notes are smaller still: the name is 11.2px (was 14px), the percentage 12px (was 17px) and the bracketed part 10px (was 12px). The Goals page is unchanged.
+
 ## [0.0.14] - 2026-12-14
 
 ### Added
