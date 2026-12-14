@@ -130,3 +130,17 @@ describe('the insights-goal block', () => {
     expect(g).toMatchObject({ id: 'x', name: 'Books', aggregate: 'count', period: 'whole', target: 12, where: [] })
   })
 })
+
+describe('a goal counting exercise or yoga (like containsAny)', () => {
+  it('counts each note with either once', () => {
+    const notes = [
+      entry('2026-01-05', { Activities: ['👟 exercise', '☮️ yoga'] }),  // both: still one note
+      entry('2026-01-06', { Activities: ['☮️ yoga'] }),
+      entry('2026-01-07', { Activities: ['👟 exercise'] }),
+      entry('2026-01-08', { Activities: ['reading'] }),
+    ]
+    const matching = applyFilters(notes, [{ dim: 'activities', value: '👟 exercise', label: '', anyOf: ['👟 exercise', '☮️ yoga'] }])
+    const g = goal({ aggregate: 'count', target: 156, start: '2026-01-01', end: '2026-12-31', where: [{ dim: 'Activities', value: '👟 exercise, ☮️ yoga' }] })
+    expect(goalProgress(g, matching, '', new Date(2026, 0, 10)).value).toBe(3)
+  })
+})

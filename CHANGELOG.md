@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.14] - 2026-12-14
+
+### Added
+- A goal's condition can list several values separated by commas, e.g. Activities includes `👟 exercise, ☮️ yoga`: a note counts if it has any of them (and counts once if it has several). A value that doesn't match anything is reported, so typos show up.
+- The same works in card embeds: `filter: Weather = Rainy, Cloudy`.
+
 ## [0.0.13] - 2026-12-13
 
 ### Changed

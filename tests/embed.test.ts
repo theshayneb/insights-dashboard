@@ -22,6 +22,10 @@ describe('parseEmbed', () => {
     ])
   })
 
+  it('keeps several filter values together (any of them matches)', () => {
+    expect(parseEmbed('notes: all\nshow: trend\ntrack: Mood\nfilter: Weather = Rainy, Cloudy').filters).toEqual([{ dim: 'Weather', value: 'Rainy, Cloudy' }])
+  })
+
   it('reads tags, folders and all', () => {
     expect(parseNotes('#outfit')).toEqual({ kind: 'tag', value: 'outfit' })
     expect(parseNotes('Journal/2026/')).toEqual({ kind: 'folder', value: 'Journal/2026' })

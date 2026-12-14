@@ -62,6 +62,7 @@ export interface Filter {
   dim: string       // dimension id
   value: string     // value key
   label: string     // value label, for display
+  anyOf?: string[]  // value keys: the note matches if it has any of them (then `value` is the first)
 }
 
 export interface DiscoveredProperty {
@@ -340,10 +341,16 @@ export function entriesSince(entries: JournalEntry[], since: Date | null): Journ
   return since ? entries.filter(e => e.date >= since) : entries
 }
 
-/** Entries matching every filter (an entry with several values matches if any is the filter's). */
+/**
+ * Entries matching every filter. A filter matches when one of the entry's values
+ * is the filter's value, or any of its `anyOf` values.
+ */
 export function applyFilters(entries: JournalEntry[], filters: Filter[]): JournalEntry[] {
   if (filters.length === 0) return entries
-  return entries.filter(e => filters.every(f => valuesOf(e, f.dim).some(v => v.key === f.value)))
+  return entries.filter(e => filters.every(f => {
+    const keys = f.anyOf ?? [f.value]
+    return valuesOf(e, f.dim).some(v => keys.includes(v.key))
+  }))
 }
 
 // ─── Tallies ──────────────────────────────────────────────────────────────────

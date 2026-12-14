@@ -80,7 +80,7 @@ export class GoalModal extends Modal {
     // "Where": only notes whose property includes a value, e.g. Activities includes exercise
     const where = new Setting(contentEl)
       .setName('Only notes where')
-      .setDesc(g.where.length ? '' : 'Optional, e.g. Activities includes exercise.')
+      .setDesc('Optional. Separate several values with commas to count notes that have any of them.')
     where.addButton(b => b.setButtonText('Add condition').onClick(() => { g.where.push({ dim: '', value: '' }); this.draw() }))
     g.where.forEach((w, i) => {
       const dim = m ? resolveDimension(m.dims, w.dim) : undefined
@@ -94,7 +94,7 @@ export class GoalModal extends Modal {
           t.inputEl.addEventListener('change', () => { w.dim = t.getValue(); this.draw() })
         })
         .addText(t => {
-          t.setPlaceholder('Value').setValue(w.value).onChange(v => { w.value = v })
+          t.setPlaceholder('Values').setValue(w.value).onChange(v => { w.value = v })
           t.inputEl.setAttribute('list', `${uid}-v${i}`)
         })
         .addExtraButton(b => b.setIcon('x').setTooltip('Remove condition').onClick(() => { g.where.splice(i, 1); this.draw() }))

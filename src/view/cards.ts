@@ -190,10 +190,19 @@ function resolveNames(o: ModelOptions, dims: Dim[], all: JournalEntry[], unresol
   for (const f of o.filters) {
     const id = dim(f.dim)
     if (!id) continue
-    const want = colorKey(f.label)
-    const match = countValues(all, e => valuesOf(e, id)).find(v => colorKey(v.label) === want || v.key === f.label.toLowerCase())
-    if (match) filters.push({ dim: id, value: match.key, label: match.label })
-    else unresolved.push(`${f.dim} = ${f.label}`)
+    // "👟 exercise, ☮️ yoga": any of the values (property values never contain commas)
+    const known = countValues(all, e => valuesOf(e, id))
+    const matches: Tally[] = []
+    for (const part of f.label.split(',').map(x => x.trim()).filter(Boolean)) {
+      const want = colorKey(part)
+      const match = known.find(v => colorKey(v.label) === want || v.key === part.toLowerCase())
+      if (match) matches.push(match)
+      else unresolved.push(`${f.dim} = ${part}`)
+    }
+    if (matches.length === 1) filters.push({ dim: id, value: matches[0].key, label: matches[0].label })
+    else if (matches.length > 1) {
+      filters.push({ dim: id, value: matches[0].key, label: matches.map(m => m.label).join(', '), anyOf: matches.map(m => m.key) })
+    }
   }
   return {
     ...o,

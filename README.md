@@ -37,7 +37,7 @@ The **Goals** button on the dashboard opens your goals. **New goal** asks for:
 
 - **Notes**: `#journal_entry`, a folder ending in `/`, or `all`.
 - **Add up**: the **total** of a number property (Steps), its **average** (Sleep), or a **count** of notes.
-- **Only notes where** (optional): a property includes a value, e.g. Activities includes exercise.
+- **Only notes where** (optional): a property includes a value, e.g. Activities includes exercise. List several, separated by commas, to count notes with any of them: `👟 exercise, ☮️ yoga`.
 - **Target**: for the whole time, **per week** (Sunday to Saturday) or **per month**.
 - **Dates**: by each note's date; partial weeks or months at either end are skipped.
 
@@ -73,7 +73,7 @@ of: Related → #song
 | `of` | what to count, or the groups of a breakdown |
 | `track` | what breakdowns, trends and links are about (e.g. `Mood`) |
 | `compare` | for `links`: what to look in, comma-separated |
-| `filter` | `Property = value`, one per line |
+| `filter` | `Property = value`, one per line; `Property = a, b` matches either |
 | `range` | `3 months`, `6 months`, `12 months` or `all` |
 | `bars` | `count` for counts instead of % |
 | `min` | only values in at least this many notes, e.g. `3` |

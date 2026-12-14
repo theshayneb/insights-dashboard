@@ -283,3 +283,17 @@ describe('emoji-only values', () => {
     expect(colors.get('⭐⭐⭐')).toBe('#111111')
   })
 })
+
+describe('filters with several values', () => {
+  it('match a note that has any of them', () => {
+    const notes = [
+      entry('2026-01-05', { Activities: ['👟 exercise', 'reading'] }),
+      entry('2026-01-06', { Activities: ['☮️ yoga'] }),
+      entry('2026-01-07', { Activities: ['reading'] }),
+    ]
+    const anyOf = [{ dim: 'activities', value: '👟 exercise', label: '👟 exercise, ☮️ yoga', anyOf: ['👟 exercise', '☮️ yoga'] }]
+    expect(applyFilters(notes, anyOf).map(e => e.path)).toEqual(['2026-01-05.md', '2026-01-06.md'])
+    // One value, as before
+    expect(applyFilters(notes, [{ dim: 'activities', value: '☮️ yoga', label: '☮️ yoga' }])).toHaveLength(1)
+  })
+})
