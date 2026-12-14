@@ -1182,6 +1182,11 @@
   height: 50px;
 }
 
+/* Line only: the name sits right above the bar */
+.ins-goal-card.is-line .ins-card-title {
+  margin-bottom: 6px;
+}
+
 /* Goals page */
 .ins-goals {
   padding: 16px 20px 20px;

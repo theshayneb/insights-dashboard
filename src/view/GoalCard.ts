@@ -210,6 +210,16 @@ export function renderGoalCard(parent: HTMLElement, app: App, settings: Insights
 }
 
 export function renderGoalBody(card: HTMLElement, goal: Goal, p: GoalProgress, show: GoalShow) {
+  if (show === 'line') {
+    // Just the bar (and today's mark); the figures are on hover
+    card.addClass('is-line')
+    renderBar(card, goal, p)
+    const tip = card.createDiv()
+    renderHeadline(tip, goal, p)
+    card.querySelector('.ins-goal-bar')?.setAttribute('aria-label', tip.innerText.replace(/\s+/g, ' ').trim())
+    tip.remove()
+    return
+  }
   renderHeadline(card, goal, p)
   renderBar(card, goal, p)
   if (show === 'bar') return

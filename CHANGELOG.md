@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.17] - 2026-12-14
+
+### Added
+- Goal embeds can be just the line: `show: line` shows the goal's name and progress bar (with the mark for today on whole-time goals), without the percentage; it shows on hover. "Copy as embed" offers it as **Line only**.
+
 ## [0.0.16] - 2026-12-14
 
 ### Added

@@ -43,7 +43,7 @@ The **Goals** button on the dashboard opens your goals. **New goal** asks for:
 
 Examples: *Steps 2027* (total of Steps, target 3,650,000, 1 Jan–31 Dec 2027) reads "68.2% (55% through year)". *Movement 3× per week* (count of notes where Activities includes exercise, target 3 per week) reads "14 of 28 weeks (50% of weeks so far · this week 2 of 3)".
 
-**Copy as embed** on a goal asks how it should look (bar, bar with numbers, or chart) and copies a block for any note:
+**Copy as embed** on a goal asks how it should look (line only, bar, bar with numbers, or chart) and copies a block for any note:
 
 ````
 ```insights-goal
@@ -52,7 +52,7 @@ show: chart
 ```
 ````
 
-`show` is `bar`, `numbers` or `chart`; goals are found by name.
+`show` is `line` (name and progress bar only), `bar`, `numbers` or `chart`; goals are found by name.
 
 ## Cards in notes
 

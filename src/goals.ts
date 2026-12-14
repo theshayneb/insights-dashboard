@@ -7,7 +7,7 @@ import { valuesOf } from './journal'
 
 export type GoalAggregate = 'total' | 'average' | 'count' | 'distinct'
 export type GoalPeriod = 'whole' | 'week' | 'month'
-export type GoalShow = 'bar' | 'numbers' | 'chart'
+export type GoalShow = 'line' | 'bar' | 'numbers' | 'chart'
 
 export interface Goal {
   id: string
@@ -210,11 +210,11 @@ export interface GoalEmbed {
   errors: string[]
 }
 
-const SHOWS: GoalShow[] = ['bar', 'numbers', 'chart']
+const SHOWS: GoalShow[] = ['line', 'bar', 'numbers', 'chart']
 
 /**
  *   goal: Steps 2027
- *   show: chart            (bar, numbers or chart; bar if left out)
+ *   show: chart            (line, bar, numbers or chart; bar if left out)
  */
 export function parseGoalEmbed(text: string): GoalEmbed {
   const spec: GoalEmbed = { goal: '', show: 'bar', errors: [] }

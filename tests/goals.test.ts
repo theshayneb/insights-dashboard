@@ -114,8 +114,9 @@ describe('the insights-goal block', () => {
 
   it('defaults to a bar and explains mistakes', () => {
     expect(parseGoalEmbed('goal: Steps 2027').show).toBe('bar')
+    expect(parseGoalEmbed('goal: Steps 2027\nshow: line').show).toBe('line')
     expect(parseGoalEmbed('show: pie\ncolor: red').errors).toEqual([
-      '"show" is one of: bar, numbers, chart', 'Unknown option "color"', 'Say which goal, e.g. "goal: Steps 2027"',
+      '"show" is one of: line, bar, numbers, chart', 'Unknown option "color"', 'Say which goal, e.g. "goal: Steps 2027"',
     ])
   })
 

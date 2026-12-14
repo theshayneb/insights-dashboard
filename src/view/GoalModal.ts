@@ -1,6 +1,6 @@
 import { App, Modal, Notice, Setting } from 'obsidian'
 import type { InsightsSettings } from '../settings'
-import { Goal, GoalAggregate, GoalPeriod, parseDay } from '../goals'
+import { Goal, GoalAggregate, GoalPeriod, GoalShow, parseDay } from '../goals'
 import { countValues, dimensionKind, valuesOf } from '../journal'
 import { parseNotes, notesText, resolveDimension } from '../embed'
 import { Model, buildModel } from './cards'
@@ -149,13 +149,14 @@ export class GoalModal extends Modal {
 
 /** Asks how an embedded goal should look, then hands back the choice. */
 export class GoalStyleModal extends Modal {
-  constructor(app: App, private readonly onPick: (show: 'bar' | 'numbers' | 'chart') => void) {
+  constructor(app: App, private readonly onPick: (show: GoalShow) => void) {
     super(app)
   }
 
   onOpen() {
     this.setTitle('How should the embedded goal look?')
-    const options: { show: 'bar' | 'numbers' | 'chart'; name: string; desc: string }[] = [
+    const options: { show: GoalShow; name: string; desc: string }[] = [
+      { show: 'line', name: 'Line only', desc: 'Name and progress bar, with the mark for today. The percentage shows on hover.' },
       { show: 'bar', name: 'Bar', desc: 'Name, percentage and progress bar.' },
       { show: 'numbers', name: 'Bar with numbers', desc: 'Adds the totals and what’s needed to finish.' },
       { show: 'chart', name: 'Chart', desc: 'Adds a chart: the running total against the target, or one column per week or month.' },
