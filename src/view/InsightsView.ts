@@ -11,7 +11,7 @@ import { computeGoal, renderBar, renderGoalDetail, renderHeadline } from './Goal
 import { GoalModal, GoalStyleModal } from './GoalModal'
 import { CardDrawer, Dim, Model, RANGES, buildModel, dateText, dimName, rangeMonths, rangeStart, sentence } from './cards'
 import {
-  Filter, Tally, dimensionKind, groupDimensions, sourceLabel, Column, applyFilters, countValues, entriesSince, layoutAfterDrop, layoutColumns, moveCard, orderValues, streaks, valuesOf, weekdayName,
+  Filter, Tally, dimensionKind, groupDimensions, sourceLabel, Column, applyFilters, countValues, entriesSince, layoutAfterDrop, layoutColumns, moveCard, orderValues, streaks, valuesOf, weekdayName, NOTES_DIM,
 } from '../journal'
 
 export const INSIGHTS_VIEW_TYPE = 'insights-dashboard'
@@ -398,6 +398,7 @@ export class InsightsView extends ItemView {
       })).open()
     })
 
+    if (m.tracked === NOTES_DIM) return  // always counts
     const modeGroup = bar.createDiv('ins-toolbar-group')
     modeGroup.createSpan({ text: 'Bars', cls: 'ins-toolbar-label' })
     const seg = modeGroup.createDiv('ins-segmented')
@@ -462,7 +463,10 @@ export class InsightsView extends ItemView {
   private leftCards(m: Model): { id: string; name: string; half?: boolean; draw: (card: HTMLElement) => void }[] {
     const tracked = m.trackedName.toLowerCase()
     const cards = [
-      { id: 'links', name: `What goes with your ${tracked}`, draw: (c: HTMLElement) => this.drawer.drawLinks(c, m, this.cardMin('links')) },
+      // Counting notes has no values to link to groups
+      ...(m.tracked === NOTES_DIM ? [] : [
+        { id: 'links', name: `What goes with your ${tracked}`, draw: (c: HTMLElement) => this.drawer.drawLinks(c, m, this.cardMin('links')) },
+      ]),
       { id: 'trend', name: sentence(`${tracked} over time`), draw: (c: HTMLElement) => this.drawer.drawTrendCard(c, m) },
       ...m.compare.map(dim => ({
         id: `split:${dim}`,
@@ -476,7 +480,9 @@ export class InsightsView extends ItemView {
   }
 
   private rightCards(m: Model): { id: string; name: string; half?: boolean; draw: (card: HTMLElement) => void }[] {
-    return [m.tracked, ...m.compare.filter(d => dimensionKind(d) !== 'date')].map(dim => ({
+    // "Number of notes" alone would be a one-slice pie
+    const own = m.tracked === NOTES_DIM ? [] : [m.tracked]
+    return [...own, ...m.compare.filter(d => dimensionKind(d) !== 'date')].map(dim => ({
       id: `pie:${dim}`,
       name: this.dimName(m.dims, dim),
       draw: (c: HTMLElement) => this.drawer.drawPieCard(c, m, dim, this.cardMin(`pie:${dim}`)),
@@ -682,7 +688,8 @@ export class InsightsView extends ItemView {
   }
 
   private renderSummary(parent: HTMLElement, m: Model) {
-    const tiles = TILES.filter(t => !this.isHidden(t.id))
+    // "Number of notes" has no most common value
+    const tiles = TILES.filter(t => !this.isHidden(t.id) && !(t.id === 'tile:most-common' && m.tracked === NOTES_DIM))
     if (tiles.length === 0) return
     const card = this.card(parent, undefined, 'summary', 'ins-summary')
     const stats = card.createDiv('ins-stats')
@@ -739,7 +746,7 @@ export class InsightsView extends ItemView {
       const top = row.createDiv('ins-row-top')
       const date = dateText(e.date)
       top.createSpan({ text: `${date} · ${weekdayName(e.date)}`, cls: 'ins-row-date' })
-      for (const v of valuesOf(e, m.tracked)) this.drawer.chip(top, v.label, colorOf.get(v.key) ?? OTHER_COLOR)
+      if (m.tracked !== NOTES_DIM) for (const v of valuesOf(e, m.tracked)) this.drawer.chip(top, v.label, colorOf.get(v.key) ?? OTHER_COLOR)
       if (!e.title.includes(date)) row.createDiv({ text: e.title, cls: 'ins-row-title' })
       const details = m.compare.filter(d => dimensionKind(d) !== 'date').flatMap(d => valuesOf(e, d).map(v => v.label))
       if (details.length) row.createDiv({ text: details.join(' · '), cls: 'ins-row-details' })

@@ -19,7 +19,7 @@ Pick a dashboard at the top left, or **New dashboard…** for the notes with a t
 
 Each dashboard has **tabs**, one per question (e.g. "Mood", "Teas"): **+** adds one, and the active tab's ▾ menu renames, duplicates or removes it. On a tab:
 
-- **Track**: what the charts are about (Mood, Rating, Season, …), picked from a search box.
+- **Track**: what the charts are about (Mood, Rating, Season, …), picked from a search box. **Number of notes** makes every chart plain counts of the notes, e.g. with a filter on Activities: headache, headache days per weekday, month and weather.
 - **Compare with**: what it's compared with; **+ Add** searches the notes' own properties, **linked** ones, and dates (Day of week, Season, Year, Month of year).
 - **Bars**: % of each group, or note counts.
 - **Filters**: click a pie slice, a bar or a list row to narrow everything to it; stack several; "Search these notes" opens the matching notes.

@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.18] - 2026-12-14
+
+### Added
+- Track **Number of notes**: every chart simply counts the notes, by day of week, month of year, weather, year and anything else you compare with. With a filter (e.g. Activities: headache) that charts just those days, e.g. headache days per weekday or per month. Pies show for compared properties (e.g. Weather); there's no one-slice pie, "What goes with" card or %/Count switch, since there's only one thing being counted.
+
 ## [0.0.17] - 2026-12-14
 
 ### Added

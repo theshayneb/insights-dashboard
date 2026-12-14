@@ -8,7 +8,7 @@ import {
   BUILTIN_DIMENSIONS, Breakdown, Filter, JournalEntry, JournalValue, LinkedNote, Link, Source, Tally,
   applyFilters, breakdownByDimension, breakdownByGroup, builtinDimension, buildEntry, colorKey, colorValues, countValues,
   dimensionKind, discoverProperties, entriesSince, findLinks, limitValues, matchesSource, orderValues,
-  overallBreakdown, valuesOf, yearMonthOf,
+  overallBreakdown, valuesOf, yearMonthOf, NOTES_DIM,
 } from '../journal'
 
 // Shared by the dashboard and the `insights` embed block: reading notes into a
@@ -137,6 +137,7 @@ export function buildModel(app: App, o: ModelOptions): Model {
   const all = readEntries(app, o.source, dateProperty)
   const props = discoverProperties(all, [...(o.ignoredProperties ?? []), dateProperty.toLowerCase()])
   const dims: Dim[] = [
+    { id: NOTES_DIM, name: 'Number of notes', notes: all.length },
     ...props.map(p => ({ id: p.id, name: p.name, notes: p.entries })),
     ...BUILTIN_DIMENSIONS.map(d => ({ id: d.id, name: d.name, notes: all.length })),
   ]
@@ -305,7 +306,8 @@ export class CardDrawer {
       return
     }
     this.legend(card, m.series)
-    const mode = this.opts.valueMode
+    // "Number of notes" is one value: only counts make sense
+    const mode = m.tracked === NOTES_DIM ? 'count' : this.opts.valueMode
     // Date groups are few and in order: upright columns, like the month chart
     if (builtinDimension(dim)) {
       // In % mode an "All" column first gives the usual mix to compare with
@@ -317,9 +319,11 @@ export class CardDrawer {
       this.charts.push(chart)
       return
     }
-    const rows = [overallBreakdown(m.entries, m.trackedOf, 'All notes'), ...groups.slice(0, MAX_GROUPS)]
+    // The "All notes" row is the usual mix to compare with; plain counts don't need it
+    const baseline = m.tracked === NOTES_DIM ? [] : [overallBreakdown(m.entries, m.trackedOf, 'All notes')]
+    const rows = [...baseline, ...groups.slice(0, MAX_GROUPS)]
     this.charts.push(drawShares(card, rows, m.series, mode, (i) => {
-      if (i > 0) this.filter(dim, rows[i].key, rows[i].label)
+      if (i >= baseline.length) this.filter(dim, rows[i].key, rows[i].label)
     }))
     if (groups.length > MAX_GROUPS) {
       card.createDiv({ text: `Showing the ${MAX_GROUPS} biggest of ${groups.length} groups`, cls: 'ins-hint ins-more' })
@@ -390,6 +394,7 @@ export class CardDrawer {
   }
 
   legend(parent: HTMLElement, series: Series[]) {
+    if (series.length === 1 && series[0].key === 'note') return  // "Number of notes": nothing to tell apart
     const legend = parent.createDiv('ins-legend')
     for (const s of series) this.chip(legend, s.label, s.color)
   }

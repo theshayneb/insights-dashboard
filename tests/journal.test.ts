@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
-  JournalEntry, LinkedNote, colorKey, flagId, parseFlag, groupDimensions, limitValues, applyFilters, colorValues, dimensionKind, matchesSource, sourceLabel, breakdownByDimension, breakdownByGroup, buildEntry, countValues,
+  JournalEntry, LinkedNote, NOTES_DIM, colorKey, flagId, parseFlag, groupDimensions, limitValues, applyFilters, colorValues, dimensionKind, matchesSource, sourceLabel, breakdownByDimension, breakdownByGroup, buildEntry, countValues,
   discoverProperties, entriesSince, entryDate, findLinks, getProperty, layoutAfterDrop, layoutColumns, moveCard, normalizeValues,
   orderCards, orderValues, overallBreakdown, seasonOf, streaks, valuesOf,
 } from '../src/journal'
@@ -327,5 +327,21 @@ describe('yes / no dimensions (does the note have a value?)', () => {
     const byWeekday = breakdownByDimension(notes, '@weekday', id)
     expect(byWeekday[0]).toMatchObject({ label: 'Mon', entries: 2 })
     expect(byWeekday[0].mix.get('yes')).toBe(2)
+  })
+})
+
+describe('"Number of notes"', () => {
+  it('counts notes per group', () => {
+    const notes = [
+      entry('2026-01-07', { Activities: ['🥵 headache'], Weather: 'sunny' }),  // Wednesday
+      entry('2026-01-14', { Activities: ['🥵 headache'], Weather: 'grey' }),   // Wednesday
+      entry('2026-01-15', { Activities: ['🥵 headache'], Weather: 'sunny' }),
+    ]
+    expect(valuesOf(notes[0], NOTES_DIM)).toEqual([{ key: 'note', label: 'Notes' }])
+    const byWeekday = breakdownByDimension(notes, '@weekday', NOTES_DIM)
+    expect(byWeekday.map(g => [g.label, g.entries])).toEqual([['Wed', 2], ['Thu', 1]])
+    const byWeather = breakdownByDimension(notes, 'weather', NOTES_DIM)
+    expect(byWeather.map(g => [g.label, g.mix.get('note')])).toEqual([['sunny', 2], ['grey', 1]])
+    expect(dimensionKind(NOTES_DIM)).toBe('property')
   })
 })

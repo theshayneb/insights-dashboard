@@ -130,6 +130,7 @@ export function weekdayName(date: Date): string {
 export function valuesOf(entry: JournalEntry, dim: string): JournalValue[] {
   const builtin = builtinDimension(dim)
   if (builtin) return [builtin.valueOf(entry.date)]
+  if (dim === NOTES_DIM) return [{ key: 'note', label: 'Notes' }]
   const flag = parseFlag(dim)
   if (flag) {
     const has = valuesOf(entry, flag.dim).some(v => v.key === flag.value)
@@ -137,6 +138,13 @@ export function valuesOf(entry: JournalEntry, dim: string): JournalValue[] {
   }
   return entry.props[dim] ?? []
 }
+
+/**
+ * "Number of notes": every note has the one value, so tracking it turns every
+ * chart into plain counts of the notes (e.g. headache days per weekday, with
+ * a filter on Activities).
+ */
+export const NOTES_DIM = '@notes'
 
 // ─── Yes / no dimensions ──────────────────────────────────────────────────────
 // "Does the note have this value?" e.g. Activities includes headache: id
@@ -318,6 +326,7 @@ export function buildEntry(
 
 /** What kind of dimension an id is: a note's own property, something from linked notes, or a date. */
 export function dimensionKind(id: string): 'property' | 'linked' | 'date' {
+  if (id === NOTES_DIM) return 'property'
   if (builtinDimension(id)) return 'date'
   if (parseFlag(id)) return 'property'
   if (id.startsWith('@linked:') || id.includes('>') || id.includes('#')) return 'linked'
