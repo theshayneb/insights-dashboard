@@ -27,7 +27,9 @@ export function computeGoal(app: App, settings: InsightsSettings, goal: Goal, to
   const start = parseDay(goal.start), end = parseDay(goal.end)
   if (!start || !end) problems.push('Dates are written as YYYY-MM-DD')
   else if (end < start) problems.push('The end date is before the start date')
-  if (goal.aggregate !== 'count' && !goal.property.trim()) problems.push(`Say which property to ${goal.aggregate === 'total' ? 'add up' : 'average'}`)
+  if (goal.aggregate !== 'count' && !goal.property.trim()) {
+    problems.push(`Say which property to ${goal.aggregate === 'total' ? 'add up' : goal.aggregate === 'average' ? 'average' : 'count the values of'}`)
+  }
   if (problems.length) return { problems }
 
   const m = buildModel(app, {

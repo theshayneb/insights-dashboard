@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { Goal, findGoal, fullPeriods, goalProgress, noteNumber, parseDay, parseGoalEmbed, readGoal, writeGoalEmbed } from '../src/goals'
+import { Goal, findGoal, lastAppearances, fullPeriods, goalProgress, noteNumber, parseDay, parseGoalEmbed, readGoal, writeGoalEmbed } from '../src/goals'
 import { JournalEntry, applyFilters, buildEntry } from '../src/journal'
 
 function entry(date: string, fm: Record<string, unknown>): JournalEntry {
@@ -142,5 +142,42 @@ describe('a goal counting exercise or yoga (like containsAny)', () => {
     const matching = applyFilters(notes, [{ dim: 'activities', value: '👟 exercise', label: '', anyOf: ['👟 exercise', '☮️ yoga'] }])
     const g = goal({ aggregate: 'count', target: 156, start: '2026-01-01', end: '2026-12-31', where: [{ dim: 'Activities', value: '👟 exercise, ☮️ yoga' }] })
     expect(goalProgress(g, matching, '', new Date(2026, 0, 10)).value).toBe(3)
+  })
+})
+
+describe('a book a month, from journal entries (count of different values)', () => {
+  // One book at a time; a book counts once, in the month of the last entry that mentions it
+  const notes = [
+    entry('2026-12-28', { Reading: '[[Dune]]' }),           // Dune started in 2026...
+    entry('2027-01-03', { Reading: '[[Dune]]' }),           // ...and finished in January 2027
+    entry('2027-01-10', { Reading: '[[Emma]]' }),
+    entry('2027-01-31', { Reading: '[[Emma]]' }),
+    entry('2027-02-02', { Reading: '[[Emma]]' }),           // Emma runs into February: a February book
+    entry('2027-02-20', { Reading: ['[[Ulysses]]'] }),
+    entry('2027-03-05', { Reading: '[[Ulysses]]' }),        // still reading on "today"
+    entry('2027-04-01', { Reading: '[[Future]]' }),         // after today: ignored
+  ]
+  const books = goal({ aggregate: 'distinct', property: 'Reading', target: 1, period: 'month', start: '2027-01-01', end: '2027-12-31' })
+  const today = new Date(2027, 2, 10)
+
+  it('dates each book by the last entry that mentions it', () => {
+    expect(lastAppearances(notes, 'reading', today).map(b => [b.label, b.date.getMonth()])).toEqual([
+      ['Dune', 0], ['Emma', 1], ['Ulysses', 2],
+    ])
+  })
+
+  it('counts a book in the month it was finished', () => {
+    const p = goalProgress(books, notes, 'reading', today)
+    expect(p.buckets.slice(0, 3).map(b => b.value)).toEqual([1, 1, 1])
+    expect(p.finished).toBe(2)
+    expect(p.hit).toBe(2)
+    expect(p.current).toMatchObject({ value: 1, met: true })  // Ulysses, for now
+    expect(p.value).toBe(3)
+  })
+
+  it('counts different books over the whole year', () => {
+    const p = goalProgress({ ...books, period: 'whole', target: 12 }, notes, 'reading', today)
+    expect(p.value).toBe(3)
+    expect(p.series.map(s => s.value)).toEqual([1, 2, 3])
   })
 })

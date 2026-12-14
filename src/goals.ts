@@ -5,7 +5,7 @@
 import type { JournalEntry, Source } from './journal'
 import { valuesOf } from './journal'
 
-export type GoalAggregate = 'total' | 'average' | 'count'
+export type GoalAggregate = 'total' | 'average' | 'count' | 'distinct'
 export type GoalPeriod = 'whole' | 'week' | 'month'
 export type GoalShow = 'bar' | 'numbers' | 'chart'
 
@@ -14,7 +14,7 @@ export interface Goal {
   name: string
   source: Source
   aggregate: GoalAggregate
-  property: string                           // total/average: the number property, as shown ("Steps")
+  property: string                           // total/average: the number property ("Steps"); distinct: the property whose values are counted ("Linked #book")
   where: { dim: string; value: string }[]    // only notes where the property includes the value
   target: number                             // for the whole range, or per week / month
   period: GoalPeriod
@@ -75,6 +75,23 @@ export function noteNumber(entry: JournalEntry, propertyId: string): number | nu
   return nums.length ? nums.reduce((a, b) => a + b, 0) : null
 }
 
+/**
+ * Each different value of a property (e.g. each book linked from journal
+ * entries), dated by the last note up to `today` that has it: with one book at
+ * a time, the day it was finished. Oldest first.
+ */
+export function lastAppearances(entries: JournalEntry[], propertyId: string, today: Date): { key: string; label: string; date: Date }[] {
+  const last = new Map<string, { key: string; label: string; date: Date }>()
+  for (const e of entries) {
+    if (e.date > today) continue
+    for (const v of valuesOf(e, propertyId)) {
+      const seen = last.get(v.key)
+      if (!seen || e.date > seen.date) last.set(v.key, { key: v.key, label: v.label, date: e.date })
+    }
+  }
+  return [...last.values()].sort((a, b) => a.date.getTime() - b.date.getTime())
+}
+
 /** Weeks (Sunday–Saturday) or calendar months entirely inside [start, end]; partial ones at the ends are skipped. */
 export function fullPeriods(start: Date, end: Date, period: 'week' | 'month'): { start: Date; end: Date }[] {
   const out: { start: Date; end: Date }[] = []
@@ -104,10 +121,12 @@ export function goalProgress(goal: Goal, entries: JournalEntry[], propertyId: st
   const day = midnight(today)
   const inRange = entries.filter(e => e.date >= start && e.date <= end && e.date <= day)
     .sort((a, b) => a.date.getTime() - b.date.getTime())
-  // The notes that count, with their number (count goals: 1 each)
-  const counted = inRange
-    .map(e => ({ date: e.date, n: goal.aggregate === 'count' ? 1 : noteNumber(e, propertyId) }))
-    .filter((x): x is { date: Date; n: number } => x.n !== null)
+  // The notes that count, with their number (count goals: 1 each); distinct goals: one per value
+  const counted = goal.aggregate === 'distinct'
+    ? lastAppearances(entries, propertyId, day).filter(x => x.date >= start && x.date <= end).map(x => ({ date: x.date, n: 1 }))
+    : inRange
+      .map(e => ({ date: e.date, n: goal.aggregate === 'count' ? 1 : noteNumber(e, propertyId) }))
+      .filter((x): x is { date: Date; n: number } => x.n !== null)
 
   const totalDays = Math.max(1, daysBetween(start, end) + 1)
   const elapsed = Math.min(1, Math.max(0, (daysBetween(start, day) + 1) / totalDays))
@@ -176,7 +195,7 @@ export function newGoal(source: Source, year = new Date().getFullYear()): Goal {
 /** A saved goal, with anything missing filled in. */
 export function readGoal(raw: Record<string, unknown>): Goal {
   const g = { ...newGoal({ kind: 'tag', value: 'journal_entry' }), ...raw } as Goal
-  if (!['total', 'average', 'count'].includes(g.aggregate)) g.aggregate = 'count'
+  if (!['total', 'average', 'count', 'distinct'].includes(g.aggregate)) g.aggregate = 'count'
   if (!['whole', 'week', 'month'].includes(g.period)) g.period = 'whole'
   if (!Array.isArray(g.where)) g.where = []
   g.target = Number(g.target) || 0

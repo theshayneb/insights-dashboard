@@ -1,7 +1,7 @@
 import { App, Modal, Notice, Setting } from 'obsidian'
 import type { InsightsSettings } from '../settings'
 import { Goal, GoalAggregate, GoalPeriod, parseDay } from '../goals'
-import { countValues, valuesOf } from '../journal'
+import { countValues, dimensionKind, valuesOf } from '../journal'
 import { parseNotes, notesText, resolveDimension } from '../embed'
 import { Model, buildModel } from './cards'
 
@@ -45,7 +45,8 @@ export class GoalModal extends Modal {
       for (const o of options) list.createEl('option', { attr: { value: o } })
     }
     const m = this.model()
-    const propertyNames = m ? m.dims.filter(d => !d.id.startsWith('@')).map(d => d.name) : []
+    // Properties, including linked ones ("Linked #book"); not the date dimensions
+    const propertyNames = m ? m.dims.filter(d => dimensionKind(d.id) !== 'date').map(d => d.name) : []
     datalist(`${uid}-props`, propertyNames)
 
     new Setting(contentEl).setName('Name').addText(t => t.setValue(g.name).onChange(v => { g.name = v }))
@@ -67,11 +68,15 @@ export class GoalModal extends Modal {
         .addOption('total', 'Total of a number property')
         .addOption('average', 'Average of a number property')
         .addOption('count', 'Count of notes')
+        .addOption('distinct', 'Count of different values')
         .setValue(g.aggregate)
         .onChange(v => { g.aggregate = v as GoalAggregate; this.draw() }))
 
     if (g.aggregate !== 'count') {
-      new Setting(contentEl).setName('Property').setDesc('The number to add up, e.g. Steps.').addText(t => {
+      const desc = g.aggregate === 'distinct'
+        ? 'Whose values to count, such as linked #book: each counts once, on the last note it appears in.'
+        : 'The number to add up, such as steps.'
+      new Setting(contentEl).setName('Property').setDesc(desc).addText(t => {
         t.setValue(g.property).onChange(v => { g.property = v })
         t.inputEl.setAttribute('list', `${uid}-props`)
       })
@@ -126,7 +131,7 @@ export class GoalModal extends Modal {
       const problem = !g.name.trim() ? 'Give the goal a name.'
         : !(g.target > 0) ? 'Set a target above 0.'
           : !parseDay(g.start) || !parseDay(g.end) ? 'Set both dates.'
-            : g.aggregate !== 'count' && !g.property.trim() ? 'Say which property to add up.'
+            : g.aggregate !== 'count' && !g.property.trim() ? 'Say which property to use.'
               : this.settings.goals.some(x => x.id !== g.id && x.name.trim().toLowerCase() === g.name.trim().toLowerCase())
                 ? 'Another goal has this name; embeds find goals by name.' : ''
       if (problem) { new Notice(problem); return }

@@ -36,7 +36,7 @@ Each dashboard has **tabs**, one per question (e.g. "Mood", "Teas"): **+** adds 
 The **Goals** button on the dashboard opens your goals. **New goal** asks for:
 
 - **Notes**: `#journal_entry`, a folder ending in `/`, or `all`.
-- **Add up**: the **total** of a number property (Steps), its **average** (Sleep), or a **count** of notes.
+- **Add up**: the **total** of a number property (Steps), its **average** (Sleep), a **count** of notes, or a **count of different values**: each value of a property once, dated by the last note it appears in (e.g. books linked from journal entries: **Linked #book**, one book at a time, counts in the month you finished it).
 - **Only notes where** (optional): a property includes a value, e.g. Activities includes exercise. List several, separated by commas, to count notes with any of them: `👟 exercise, ☮️ yoga`.
 - **Target**: for the whole time, **per week** (Sunday to Saturday) or **per month**.
 - **Dates**: by each note's date; partial weeks or months at either end are skipped.

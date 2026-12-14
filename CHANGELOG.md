@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.0.16] - 2026-12-14
+
+### Added
+- Goals can add up a **count of different values**: each different value of a property counts once, dated by the last note it appears in. For "a book a month" from journal entries: notes `#journal_entry`, property **Linked #book** (or e.g. "Related → #book"), target 1 per month. Reading one book at a time, a book counts in the month of the last entry that mentions it, so one read from 25 January to 3 February is a February book; the book you're reading now counts for this month until you mention it again next month.
+- The goal's property field suggests linked properties too ("Linked #book", "Related → #book").
+
 ## [0.0.15] - 2026-12-14
 
 ### Changed
