@@ -445,6 +445,26 @@ export function breakdownByGroup(
   return [...groups.values()]
 }
 
+/** Whether every tracked value is a number (a 1–5 Rating, Steps…), so groups have an average. */
+export function isNumberKey(key: string): boolean {
+  return key.trim() !== '' && Number.isFinite(Number(key))
+}
+
+/**
+ * A group's average of the tracked numbers (a note with several counts each equally, as in the
+ * mix); null when it has none or a value isn't a number.
+ */
+export function averageOf(group: Breakdown): number | null {
+  let sum = 0
+  let weight = 0
+  for (const [key, w] of group.mix) {
+    if (!isNumberKey(key)) return null
+    sum += Number(key) * w
+    weight += w
+  }
+  return weight > 0 ? sum / weight : null
+}
+
 /** Groups of a dimension, in its natural order for built-ins, else biggest first. */
 export type TrackedOf = string | ((e: JournalEntry) => JournalValue[])
 

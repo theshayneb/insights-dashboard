@@ -3,6 +3,7 @@ import {
   JournalEntry, LinkedNote, NOTES_DIM, colorKey, flagId, parseFlag, groupDimensions, limitValues, applyFilters, colorValues, dimensionKind, matchesSource, sourceLabel, breakdownByDimension, breakdownByGroup, buildEntry, countValues,
   discoverProperties, entriesSince, entryDate, findLinks, getProperty, layoutAfterDrop, layoutColumns, moveCard, normalizeValues,
   orderCards, orderValues, overallBreakdown, seasonOf, streaks, valuesOf,
+  averageOf, isNumberKey,
 } from '../src/journal'
 
 function entry(date: string, fm: Record<string, unknown>): JournalEntry {
@@ -343,5 +344,19 @@ describe('"Number of notes"', () => {
     const byWeather = breakdownByDimension(notes, 'weather', NOTES_DIM)
     expect(byWeather.map(g => [g.label, g.mix.get('note')])).toEqual([['sunny', 2], ['grey', 1]])
     expect(dimensionKind(NOTES_DIM)).toBe('property')
+  })
+})
+
+describe('averages of a number property', () => {
+  it('averages each group, a note with several values counting each equally', () => {
+    const group = { key: 'q', label: 'Did I rest?', entries: 3, mix: new Map([['4', 1], ['5', 1], ['2', 0.5], ['3', 0.5]]) }
+    expect(averageOf(group)).toBeCloseTo((4 + 5 + 1 + 1.5) / 3)
+  })
+
+  it('has none when a value is not a number', () => {
+    expect(averageOf({ key: 'x', label: 'x', entries: 1, mix: new Map([['great', 1]]) })).toBeNull()
+    expect(averageOf({ key: 'x', label: 'x', entries: 0, mix: new Map() })).toBeNull()
+    expect(isNumberKey('3.5')).toBe(true)
+    expect(isNumberKey('')).toBe(false)
   })
 })

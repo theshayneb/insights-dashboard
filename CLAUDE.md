@@ -33,3 +33,4 @@ npm run build
 - The owner's vault has hundreds of properties (many from linked notes): never list them all in the UI; use the picker (`DimensionPicker`: search plus collapsible alphabetical sections from `groupDimensions`).
 - CSS classes use the `ins-` prefix. UI text is English and sentence case (the Obsidian lint rules require it).
 - Don't give subclasses of Obsidian classes members that may clash with undocumented internals; use an `ins` prefix.
+- Averages (0.0.19, at the owner's request, for Better Calendars' Daily_Question/Rating): when every value of the tracked dimension is a number (`isNumberKey`), `CardDrawer.drawSplit` starts the card with `drawAverages`: each group's `averageOf` (journal.ts, tested; weighted like the mix), from the raw tracked values (`m.tracked`, not `trackedOf`, which folds rare values into Other), "All notes" first, then highest first (date dimensions in their order), rows clickable to filter.

@@ -4,7 +4,7 @@ import type { Range, ValueMode } from '../settings'
 import { OTHER_COLOR, drawPie, formatMonth, getMonthRangeEndingAt, getThemeColors } from './charts'
 import { Series, drawShares, drawTrend, entriesText } from './journalCharts'
 import { resolveDimension } from '../embed'
-import {
+import { averageOf, isNumberKey,
   BUILTIN_DIMENSIONS, Breakdown, Filter, JournalEntry, JournalValue, LinkedNote, Link, Source, Tally,
   applyFilters, breakdownByDimension, breakdownByGroup, builtinDimension, buildEntry, colorKey, colorValues, countValues,
   dimensionKind, discoverProperties, entriesSince, findLinks, limitValues, matchesSource, orderValues,
@@ -306,6 +306,7 @@ export class CardDrawer {
       return
     }
     this.legend(card, m.series)
+    if (m.tracked !== NOTES_DIM) this.drawAverages(card, m, dim, min)
     // "Number of notes" is one value: only counts make sense
     const mode = m.tracked === NOTES_DIM ? 'count' : this.opts.valueMode
     // Date groups are few and in order: upright columns, like the month chart
@@ -329,6 +330,39 @@ export class CardDrawer {
       card.createDiv({ text: `Showing the ${MAX_GROUPS} biggest of ${groups.length} groups`, cls: 'ins-hint ins-more' })
     }
     this.hiddenNote(card, all.length - groups.length, min)
+  }
+
+  /**
+   * When the tracked values are numbers (a 1–5 Rating): each group's average, with all notes' first
+   * to compare with, highest first (dates in their own order). Click one to filter by it.
+   */
+  private drawAverages(card: HTMLElement, m: Model, dim: string, min: number) {
+    // The tracked values themselves, not the chart's (which puts rare ones in "Other")
+    const all = overallBreakdown(m.entries, m.tracked, 'All notes')
+    const overall = averageOf(all)
+    if (overall === null || ![...all.mix.keys()].every(isNumberKey)) return
+    const rows = breakdownByDimension(m.entries, dim, m.tracked)
+      .filter(g => g.entries >= min)
+      .map(g => ({ g, avg: averageOf(g) }))
+      .filter((r): r is { g: Breakdown; avg: number } => r.avg !== null)
+    if (!builtinDimension(dim)) rows.sort((a, b) => b.avg - a.avg || b.g.entries - a.g.entries)
+    if (rows.length === 0) return
+    const box = card.createDiv('ins-averages')
+    box.createDiv({ text: `Average ${m.trackedName.toLowerCase()}`, cls: 'ins-averages-title' })
+    const line = (label: string, avg: number, entries: number, onClick?: () => void) => {
+      const row = box.createDiv('ins-average')
+      row.createSpan({ text: label, cls: 'ins-average-label' })
+      row.createSpan({ text: avg.toFixed(1), cls: 'ins-average-value' })
+      row.createSpan({ text: entriesText(entries), cls: 'ins-link-n' })
+      if (onClick) {
+        row.addClass('is-clickable')
+        row.setAttribute('role', 'button')
+        row.tabIndex = 0
+        row.addEventListener('click', onClick)
+      }
+    }
+    line('All notes', overall, all.entries)
+    for (const { g, avg } of rows.slice(0, MAX_GROUPS)) line(g.label, avg, g.entries, () => this.filter(dim, g.key, g.label))
   }
 
   /** Says how many values a card's minimum leaves out. */

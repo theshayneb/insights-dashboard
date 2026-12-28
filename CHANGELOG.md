@@ -1,5 +1,9 @@
 # Changelog
 
+## [0.0.19] - 2026-12-28
+
+- When what you track is a number (a 1–5 Rating, Steps…), each "Compare with" card starts with every group's average, highest first, with all notes' average to compare with. For example, track Rating and compare with Daily_Question to see your average answer to each question. Click a row to filter by it.
+
 ## [0.0.18] - 2026-12-14
 
 ### Added
