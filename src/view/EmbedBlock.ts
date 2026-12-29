@@ -1,8 +1,8 @@
 import { App, MarkdownRenderChild, debounce } from 'obsidian'
 import type { InsightsSettings } from '../settings'
 import { EmbedSpec, notesText, parseEmbed, resolveDimension } from '../embed'
-import { sourceLabel } from '../journal'
-import { CardDrawer, RANGES, buildModel, dimName, rangeMonths, sentence } from './cards'
+import { JournalEntry, sourceLabel } from '../journal'
+import { CardDrawer, RANGES, buildModel, dateText, dimName, rangeMonths, readEntries, sentence } from './cards'
 import { entriesText } from './journalCharts'
 
 export const EMBED_BLOCK = 'insights'
@@ -10,7 +10,8 @@ export const EMBED_BLOCK = 'insights'
 /** An `insights` block: one dashboard card, drawn live from the notes it names. */
 export class EmbedBlock extends MarkdownRenderChild {
   private insDrawer: CardDrawer | null = null
-  private readonly insRefresh = debounce(() => this.insRender(), 2000, true)
+  private readonly insRefresh = debounce(() => { if (this.insIsStale()) this.insRender() }, 2000, true)
+  private insDrawn: { entries: JournalEntry[]; day: string } | null = null  // what the card shows
 
   constructor(
     containerEl: HTMLElement,
@@ -35,7 +36,16 @@ export class EmbedBlock extends MarkdownRenderChild {
     this.insDrawer?.charts.forEach(c => c.destroy())
   }
 
+  /** Most changes are to other notes: only redraw for the block's own, or on a new day. */
+  private insIsStale(): boolean {
+    const source = parseEmbed(this.source).notes
+    if (!source || !this.insDrawn) return !!source
+    return this.insDrawn.day !== dateText(new Date())
+      || this.insDrawn.entries !== readEntries(this.app, source, this.settings().dateProperty)
+  }
+
   private insRender() {
+    this.insDrawn = null
     this.insDrawer?.charts.forEach(c => c.destroy())
     this.insDrawer = null
     const el = this.containerEl
@@ -67,6 +77,7 @@ export class EmbedBlock extends MarkdownRenderChild {
       valueColors,
       byName: true,
     })
+    this.insDrawn = { entries: m.all, day: dateText(new Date()) }
     const of = spec.of ? resolveDimension(m.dims, spec.of)?.id ?? '' : ''
     const problems = [...m.unresolved.map(n => `No property "${n}" in ${sourceLabel(source)}`)]
     if (spec.show === 'breakdown' && !of) problems.push(`No property "${spec.of}" in ${sourceLabel(source)}`)

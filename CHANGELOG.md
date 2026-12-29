@@ -1,5 +1,10 @@
 # Changelog
 
+## [0.0.20] - 2026-12-29
+
+### Fixed
+- Goals and cards embedded in notes no longer make Obsidian lag after every edit, such as ticking a checkbox. Each one used to read the whole vault again whenever any note changed. Now they share the notes already read, only re-read the ones that changed (and the notes linking to them), and only redraw when their own notes changed. Opening a note with several goals is faster too.
+
 ## [0.0.19] - 2026-12-28
 
 - When what you track is a number (a 1–5 Rating, Steps…), each "Compare with" card starts with every group's average, highest first, with all notes' average to compare with. For example, track Rating and compare with Daily_Question to see your average answer to each question. Click a row to filter by it.

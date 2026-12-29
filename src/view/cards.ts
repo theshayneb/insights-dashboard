@@ -1,13 +1,14 @@
-import { App, CachedMetadata, TFile, getAllTags, getLinkpath } from 'obsidian'
+import { App, Plugin, TAbstractFile, TFile, getAllTags, getLinkpath } from 'obsidian'
 import { Chart } from 'chart.js'
 import type { Range, ValueMode } from '../settings'
 import { OTHER_COLOR, drawPie, formatMonth, getMonthRangeEndingAt, getThemeColors } from './charts'
 import { Series, drawShares, drawTrend, entriesText } from './journalCharts'
 import { resolveDimension } from '../embed'
+import { EntryIndex } from '../entryIndex'
 import { averageOf, isNumberKey,
-  BUILTIN_DIMENSIONS, Breakdown, Filter, JournalEntry, JournalValue, LinkedNote, Link, Source, Tally,
-  applyFilters, breakdownByDimension, breakdownByGroup, builtinDimension, buildEntry, colorKey, colorValues, countValues,
-  dimensionKind, discoverProperties, entriesSince, findLinks, limitValues, matchesSource, orderValues,
+  BUILTIN_DIMENSIONS, Breakdown, Filter, JournalEntry, JournalValue, Link, Source, Tally,
+  applyFilters, breakdownByDimension, breakdownByGroup, builtinDimension, colorKey, colorValues, countValues,
+  dimensionKind, discoverProperties, entriesSince, findLinks, limitValues, orderValues,
   overallBreakdown, valuesOf, yearMonthOf, NOTES_DIM,
 } from '../journal'
 
@@ -48,41 +49,57 @@ export function dateText(date: Date): string {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-/** The dashboard's notes as entries, newest first, with their links followed (see buildEntry). */
-export function readEntries(app: App, source: Source, dateProperty: string): JournalEntry[] {
-  const linkedCache = new Map<string, LinkedNote | null>()
-  const linkedNote = (file: TFile): LinkedNote => {
-    const cache = app.metadataCache.getFileCache(file)
-    return {
-      name: file.basename,
-      frontmatter: cache?.frontmatter as Record<string, unknown> | undefined,
-      tags: (cache ? getAllTags(cache) ?? [] : []).map(t => t.replace(/^#/, '')),
-    }
+/** The notes read so far, per app; there while the plugin is on. */
+const indexes = new WeakMap<App, EntryIndex>()
+
+/** Keeps the notes read for dashboards and embeds up to date while the plugin is on. */
+export function startEntryIndex(plugin: Plugin) {
+  const { app } = plugin
+  const index = newIndex(app)
+  indexes.set(app, index)
+  plugin.register(() => { indexes.delete(app) })
+  // A folder moves or goes with everything in it
+  const changed = (file: TAbstractFile, oldPath?: string) => {
+    if (!(file instanceof TFile)) { index.clear(); return }
+    index.noteChanged(file.path)
+    if (oldPath) index.noteChanged(oldPath)
   }
-  const entries: JournalEntry[] = []
-  for (const file of app.vault.getMarkdownFiles()) {
-    const cache: CachedMetadata | null = app.metadataCache.getFileCache(file)
-    if (!cache) continue
-    if (!matchesSource(source, { path: file.path, tags: getAllTags(cache) ?? [] })) continue
-    const resolve = (link: string): LinkedNote | null => {
-      const key = `${file.path}\u0000${link}`
-      if (!linkedCache.has(key)) {
-        const dest = app.metadataCache.getFirstLinkpathDest(getLinkpath(link), file.path)
-        linkedCache.set(key, dest && dest.extension === 'md' ? linkedNote(dest) : null)
-      }
-      return linkedCache.get(key) ?? null
-    }
-    const outgoing = [...(cache.links ?? []), ...(cache.frontmatterLinks ?? [])].map(l => l.link)
-    entries.push(buildEntry(
-      { path: file.path, basename: file.basename, ctime: file.stat.ctime },
-      cache.frontmatter as Record<string, unknown> | undefined,
-      dateProperty,
-      { resolve, outgoing },
-    ))
-  }
-  return entries.sort((a, b) => b.date.getTime() - a.date.getTime() || a.path.localeCompare(b.path))
+  plugin.registerEvent(app.metadataCache.on('changed', file => changed(file)))
+  plugin.registerEvent(app.vault.on('create', file => { if (file instanceof TFile) changed(file) }))
+  plugin.registerEvent(app.vault.on('delete', file => changed(file)))
+  plugin.registerEvent(app.vault.on('rename', (file, oldPath) => changed(file, oldPath)))
 }
 
+function newIndex(app: App): EntryIndex {
+  const note = (file: TFile) => ({ path: file.path, basename: file.basename, ctime: file.stat.ctime })
+  return new EntryIndex({
+    files: () => app.vault.getMarkdownFiles().map(note),
+    file: (path) => {
+      const file = app.vault.getAbstractFileByPath(path)
+      return file instanceof TFile && file.extension === 'md' ? note(file) : null
+    },
+    content: (path) => {
+      const cache = app.metadataCache.getCache(path)
+      return cache && {
+        frontmatter: cache.frontmatter as Record<string, unknown> | undefined,
+        tags: getAllTags(cache) ?? [],
+        links: [...(cache.links ?? []), ...(cache.frontmatterLinks ?? [])].map(l => l.link),
+      }
+    },
+    resolve: (link, from) => {
+      const dest = app.metadataCache.getFirstLinkpathDest(getLinkpath(link), from)
+      return dest && dest.extension === 'md' ? note(dest) : null
+    },
+  })
+}
+
+/**
+ * The dashboard's notes as entries, newest first, with their links followed (see
+ * buildEntry). The same array as last time when none of them changed; don't modify it.
+ */
+export function readEntries(app: App, source: Source, dateProperty: string): JournalEntry[] {
+  return (indexes.get(app) ?? newIndex(app)).read(source, (dateProperty ?? '').trim() || 'date')
+}
 
 export type Dim = { id: string; name: string; notes: number }
 

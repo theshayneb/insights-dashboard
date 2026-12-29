@@ -250,6 +250,23 @@ export function sourceLabel(source: Source): string {
   return `#${source.value}`
 }
 
+type NoteProperty = { id: string; name: string; values: JournalValue[] }
+const linkedPropertyCache = new WeakMap<LinkedNote, NoteProperty[]>()
+
+/** A linked note's properties, worked out once for all the notes linking to it. */
+function linkedProperties(note: LinkedNote): NoteProperty[] {
+  let list = linkedPropertyCache.get(note)
+  if (!list) {
+    list = Object.entries(note.frontmatter ?? {})
+      .map(([name, raw]) => ({ id: name.toLowerCase(), name, raw }))
+      .filter(p => p.id !== 'position')
+      .map(p => ({ id: p.id, name: p.name, values: normalizeValues(p.raw) }))
+      .filter(p => p.values.length > 0)
+    linkedPropertyCache.set(note, list)
+  }
+  return list
+}
+
 function addValues(props: Record<string, JournalValue[]>, id: string, values: JournalValue[]) {
   const list = props[id] ?? (props[id] = [])
   for (const v of values) if (!list.some(x => x.key === v.key)) list.push(v)
@@ -290,13 +307,9 @@ export function buildEntry(
         addValues(props, tagId, [v])
         propNames[tagId] = `${name} → #${tag.replace(/^#/, '')}`
       }
-      for (const [subName, subRaw] of Object.entries(note.frontmatter ?? {})) {
-        const sub = subName.toLowerCase()
-        if (sub === 'position') continue
-        const subValues = normalizeValues(subRaw)
-        if (subValues.length === 0) continue
-        addValues(props, `${id}>${sub}`, subValues)
-        propNames[`${id}>${sub}`] = `${name} → ${subName}`
+      for (const p of linkedProperties(note)) {
+        addValues(props, `${id}>${p.id}`, p.values)
+        propNames[`${id}>${p.id}`] = `${name} → ${p.name}`
       }
     }
   }

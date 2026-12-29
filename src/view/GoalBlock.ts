@@ -1,6 +1,8 @@
 import { App, Events, MarkdownRenderChild, debounce } from 'obsidian'
 import type { InsightsSettings } from '../settings'
 import { findGoal, parseGoalEmbed } from '../goals'
+import type { JournalEntry } from '../journal'
+import { dateText, readEntries } from './cards'
 import { renderGoalCard } from './GoalCard'
 
 export const GOAL_BLOCK = 'insights-goal'
@@ -10,7 +12,8 @@ export const SETTINGS_SAVED = 'insights-dashboard:settings-saved'
 
 /** An `insights-goal` block: one goal, drawn live from its notes. */
 export class GoalBlock extends MarkdownRenderChild {
-  private readonly insRefresh = debounce(() => this.insRender(), 2000, true)
+  private readonly insRefresh = debounce(() => { if (this.insIsStale()) this.insRender() }, 2000, true)
+  private insDrawn: { entries: JournalEntry[]; day: string } | null = null  // what the card shows
 
   constructor(
     containerEl: HTMLElement,
@@ -25,6 +28,7 @@ export class GoalBlock extends MarkdownRenderChild {
     this.insRender()
     this.registerEvent(this.app.metadataCache.on('changed', () => this.insRefresh()))
     this.registerEvent(this.app.vault.on('delete', () => this.insRefresh()))
+    this.registerEvent(this.app.vault.on('rename', () => this.insRefresh()))
     this.registerEvent((this.app.workspace as Events).on(SETTINGS_SAVED, () => this.insRender()))
   }
 
@@ -32,7 +36,17 @@ export class GoalBlock extends MarkdownRenderChild {
     this.insRefresh.cancel()
   }
 
+  /** Most changes are to other notes: only redraw for the goal's own, or on a new day. */
+  private insIsStale(): boolean {
+    const name = parseGoalEmbed(this.source).goal
+    const goal = name ? findGoal(this.settings().goals, name) : undefined
+    if (!goal || !this.insDrawn) return !!goal
+    return this.insDrawn.day !== dateText(new Date())
+      || this.insDrawn.entries !== readEntries(this.app, goal.source, this.settings().dateProperty)
+  }
+
   private insRender() {
+    this.insDrawn = null
     const el = this.containerEl
     el.empty()
     const spec = parseGoalEmbed(this.source)
@@ -47,6 +61,7 @@ export class GoalBlock extends MarkdownRenderChild {
       card.createDiv({ text: 'Tip: use "Copy as embed" on the Goals page to get a working block.', cls: 'ins-hint' })
       return
     }
+    this.insDrawn = { entries: readEntries(this.app, goal.source, this.settings().dateProperty), day: dateText(new Date()) }
     renderGoalCard(el, this.app, this.settings(), goal, spec.show).addClass('ins-embed')
   }
 }

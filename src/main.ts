@@ -3,6 +3,7 @@ import { DEFAULT_SETTINGS, InsightsSettings, InsightsSettingTab, migrateSettings
 import { InsightsView, INSIGHTS_VIEW_TYPE } from './view/InsightsView'
 import { PURCHASES_BLOCK, PurchasesBlock } from './view/PurchasesBlock'
 import { EMBED_BLOCK, EmbedBlock } from './view/EmbedBlock'
+import { startEntryIndex } from './view/cards'
 import { GOAL_BLOCK, GoalBlock, SETTINGS_SAVED } from './view/GoalBlock'
 
 export default class InsightsDashboardPlugin extends Plugin {
@@ -10,6 +11,7 @@ export default class InsightsDashboardPlugin extends Plugin {
 
   async onload() {
     await this.loadSettings()
+    startEntryIndex(this)  // before the views and blocks, so it hears of changes first
 
     this.registerView(INSIGHTS_VIEW_TYPE, (leaf) => new InsightsView(leaf, this))
     this.addRibbonIcon('smile', 'Open insights dashboard', () => { void this.openDashboard() })
